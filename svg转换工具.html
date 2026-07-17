@@ -1,0 +1,738 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SVG 转 Android Vector Drawable 工具</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: #f5f5f5;
+            padding: 20px;
+            color: #333;
+        }
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            background: #fff;
+            border-radius: 16px;
+            padding: 32px;
+            box-shadow: 0 4px 20px rgba(0,0,0,0.08);
+        }
+        h1 {
+            font-size: 24px;
+            margin-bottom: 8px;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+        .subtitle {
+            color: #888;
+            font-size: 14px;
+            margin-bottom: 24px;
+        }
+        .row {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 24px;
+        }
+        @media (max-width: 768px) {
+            .row {
+                grid-template-columns: 1fr;
+            }
+        }
+        .panel {
+            display: flex;
+            flex-direction: column;
+        }
+        .panel label {
+            font-weight: 600;
+            font-size: 14px;
+            margin-bottom: 8px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        .panel label small {
+            font-weight: 400;
+            color: #888;
+            font-size: 12px;
+        }
+        textarea {
+            flex: 1;
+            min-height: 420px;
+            padding: 14px;
+            font-family: 'Monaco', 'Menlo', 'Consolas', monospace;
+            font-size: 13px;
+            border: 2px solid #e0e0e0;
+            border-radius: 10px;
+            resize: vertical;
+            background: #fafafa;
+            transition: border-color 0.2s;
+            line-height: 1.6;
+            tab-size: 4;
+        }
+        textarea:focus {
+            outline: none;
+            border-color: #6200EE;
+            background: #fff;
+        }
+        .preview-area {
+            flex: 1;
+            min-height: 420px;
+            border: 2px solid #e0e0e0;
+            border-radius: 10px;
+            padding: 16px;
+            background: #fafafa;
+            position: relative;
+            overflow: auto;
+        }
+        .preview-area .empty-hint {
+            color: #bbb;
+            text-align: center;
+            padding-top: 160px;
+            font-size: 14px;
+        }
+        .preview-area svg {
+            max-width: 100%;
+            height: auto;
+        }
+        .preview-area .xml-preview {
+            font-family: 'Monaco', 'Menlo', 'Consolas', monospace;
+            font-size: 12px;
+            white-space: pre-wrap;
+            word-break: break-all;
+            color: #333;
+            background: #fff;
+            padding: 12px;
+            border-radius: 6px;
+            border: 1px solid #eee;
+            margin-top: 12px;
+            max-height: 300px;
+            overflow: auto;
+        }
+        .toolbar {
+            display: flex;
+            gap: 12px;
+            margin-top: 16px;
+            flex-wrap: wrap;
+            align-items: center;
+        }
+        .btn {
+            padding: 10px 24px;
+            border: none;
+            border-radius: 8px;
+            font-size: 14px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+        }
+        .btn-primary {
+            background: #6200EE;
+            color: #fff;
+        }
+        .btn-primary:hover {
+            background: #7c3aed;
+            transform: translateY(-1px);
+            box-shadow: 0 4px 12px rgba(98,0,238,0.3);
+        }
+        .btn-success {
+            background: #059669;
+            color: #fff;
+        }
+        .btn-success:hover {
+            background: #047857;
+            transform: translateY(-1px);
+            box-shadow: 0 4px 12px rgba(5,150,105,0.3);
+        }
+        .btn-info {
+            background: #0d9488;
+            color: #fff;
+        }
+        .btn-info:hover {
+            background: #0f766e;
+            transform: translateY(-1px);
+            box-shadow: 0 4px 12px rgba(13,148,136,0.3);
+        }
+        .btn-outline {
+            background: transparent;
+            color: #555;
+            border: 2px solid #ddd;
+        }
+        .btn-outline:hover {
+            background: #f5f5f5;
+            border-color: #bbb;
+        }
+        .btn-danger {
+            background: #dc2626;
+            color: #fff;
+        }
+        .btn-danger:hover {
+            background: #b91c1c;
+        }
+        .config-row {
+            display: flex;
+            gap: 20px;
+            flex-wrap: wrap;
+            margin-top: 16px;
+            padding: 16px;
+            background: #f8f8f8;
+            border-radius: 10px;
+            align-items: center;
+        }
+        .config-row .field {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        .config-row .field label {
+            font-size: 13px;
+            font-weight: 500;
+            color: #555;
+        }
+        .config-row .field input {
+            padding: 6px 12px;
+            border: 2px solid #ddd;
+            border-radius: 6px;
+            font-size: 13px;
+            width: 120px;
+            background: #fff;
+        }
+        .config-row .field input:focus {
+            outline: none;
+            border-color: #6200EE;
+        }
+        .badge {
+            background: #e8f5e9;
+            color: #2e7d32;
+            padding: 2px 10px;
+            border-radius: 12px;
+            font-size: 12px;
+            font-weight: 500;
+        }
+        .status-bar {
+            margin-top: 12px;
+            padding: 8px 16px;
+            border-radius: 8px;
+            font-size: 13px;
+            display: none;
+        }
+        .status-bar.success {
+            display: block;
+            background: #e8f5e9;
+            color: #2e7d32;
+            border: 1px solid #a5d6a7;
+        }
+        .status-bar.error {
+            display: block;
+            background: #ffebee;
+            color: #c62828;
+            border: 1px solid #ef9a9a;
+        }
+        .color-picker-wrapper {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+        .color-picker-wrapper input[type="color"] {
+            width: 32px;
+            height: 32px;
+            border: 2px solid #ddd;
+            border-radius: 6px;
+            padding: 2px;
+            cursor: pointer;
+        }
+        .dimension-input {
+            display: flex;
+            align-items: center;
+            gap: 4px;
+        }
+        .dimension-input input {
+            width: 80px;
+        }
+        .dimension-input span {
+            color: #888;
+            font-size: 13px;
+        }
+        .stats {
+            display: flex;
+            gap: 20px;
+            font-size: 13px;
+            color: #888;
+            margin-top: 8px;
+        }
+        .stats span {
+            background: #f0f0f0;
+            padding: 2px 10px;
+            border-radius: 10px;
+        }
+        .footer {
+            margin-top: 24px;
+            padding-top: 16px;
+            border-top: 1px solid #eee;
+            font-size: 13px;
+            color: #aaa;
+            display: flex;
+            justify-content: space-between;
+            flex-wrap: wrap;
+        }
+        .footer a {
+            color: #6200EE;
+            text-decoration: none;
+        }
+        .footer a:hover {
+            text-decoration: underline;
+        }
+        .toast {
+            position: fixed;
+            bottom: 30px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: #1e293b;
+            color: #fff;
+            padding: 12px 28px;
+            border-radius: 12px;
+            font-size: 14px;
+            box-shadow: 0 8px 30px rgba(0,0,0,0.2);
+            opacity: 0;
+            transition: opacity 0.3s ease;
+            z-index: 999;
+            pointer-events: none;
+        }
+        .toast.show {
+            opacity: 1;
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h1>
+        <span>🧩 SVG → Vector Drawable</span>
+        <span class="badge">Android</span>
+    </h1>
+    <p class="subtitle">粘贴 SVG 代码，自动转换为 Android 可用的 Vector Drawable XML</p>
+
+    <div class="row">
+        <div class="panel">
+            <label>
+                📋 输入 SVG
+                <small>支持 &lt;svg&gt; 标签代码</small>
+            </label>
+            <textarea id="svgInput" placeholder="在此粘贴 SVG 代码..."></textarea>
+            <div class="toolbar">
+                <button class="btn btn-primary" onclick="convert()">🔄 转换</button>
+                <button class="btn btn-outline" onclick="clearAll()">🗑️ 清空</button>
+                <button class="btn btn-outline" onclick="loadExample()">📂 加载示例</button>
+            </div>
+        </div>
+
+        <div class="panel">
+            <label>
+                🎯 输出 Vector Drawable
+                <small>可复制到 res/drawable/</small>
+            </label>
+            <div class="preview-area" id="previewArea">
+                <div class="empty-hint" id="emptyHint">
+                    ⬅️ 粘贴 SVG 后点击「转换」
+                </div>
+                <div id="resultContainer" style="display:none;">
+                    <div id="svgPreview"></div>
+                    <div class="xml-preview" id="xmlOutput"></div>
+                </div>
+            </div>
+            <div class="toolbar">
+                <button class="btn btn-success" onclick="copyFullXml()">📋 复制 XML</button>
+                <button class="btn btn-primary" onclick="downloadResult()">⬇️ 下载 XML</button>
+                <button class="btn btn-outline" onclick="previewSvg()">👁️ 预览</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 配置选项 -->
+    <div class="config-row">
+        <div class="field">
+            <label>宽高尺寸</label>
+            <div class="dimension-input">
+                <input type="text" id="sizeDim" value="@dimen/dp_24" placeholder="@dimen/dp_24">
+                <span>或</span>
+                <input type="number" id="sizePx" value="24" placeholder="24" style="width:60px;">
+                <span>dp</span>
+            </div>
+        </div>
+        <div class="field">
+            <label>颜色</label>
+            <div class="color-picker-wrapper">
+                <input type="color" id="colorPicker" value="#6200EE">
+                <input type="text" id="colorValue" value="@color/colorPrimary" placeholder="@color/colorPrimary" style="width:140px;">
+            </div>
+        </div>
+        <div class="field">
+            <label>ViewPort</label>
+            <input type="text" id="viewport" value="1024" placeholder="1024" style="width:80px;">
+        </div>
+    </div>
+
+    <div class="status-bar" id="statusBar"></div>
+    <div class="stats">
+        <span id="pathCount">路径数: 0</span>
+        <span id="sizeInfo">尺寸: -</span>
+    </div>
+
+    <div class="footer">
+        <span>自动提取 SVG 的 path 并生成标准 Android Vector Drawable</span>
+        <span>💡 支持 fill、stroke 等属性转换</span>
+    </div>
+</div>
+
+<!-- Toast 提示 -->
+<div class="toast" id="toast"></div>
+
+<script>
+    // 默认示例
+    const defaultExample = `<svg t="1781686613553" class="icon" viewBox="0 0 1024 1024" version="1.1" xmlns="http://www.w3.org/2000/svg" p-id="10995" width="200" height="200">
+  <path d="M951.296 635.072l-84.352-84.48a29.888 29.888 0 0 0-42.176 0l-52.032 52.032-21.056 21.056-201.024 201.088a29.44 29.44 0 0 0-8.704 21.056l-0.064 84.352a30.08 30.08 0 0 0 8.704 21.12 30.016 30.016 0 0 0 21.12 8.704l84.352-0.064a29.376 29.376 0 0 0 21.056-8.704l201.152-201.024 20.992-21.056 52.032-52.032a29.568 29.568 0 0 0 0-42.048z" fill="#515151" p-id="10996"></path>
+  <path d="M780.8 64H123.776A59.776 59.776 0 0 0 64 123.776v776.576c0 32.96 26.752 59.648 59.776 59.648h358.4l0.064-114.688c0-23.744 9.6-46.848 26.176-63.232l332.096-329.728V123.776A59.712 59.712 0 0 0 780.8 64zM448 576H256a32 32 0 0 1 0-64h192a32 32 0 0 1 0 64z m128-192H256a32 32 0 0 1 0-64h320a32 32 0 0 1 0 64z" fill="#515151" p-id="10997"></path>
+</svg>`;
+
+    // DOM 引用
+    const svgInput = document.getElementById('svgInput');
+    const previewArea = document.getElementById('previewArea');
+    const emptyHint = document.getElementById('emptyHint');
+    const resultContainer = document.getElementById('resultContainer');
+    const svgPreview = document.getElementById('svgPreview');
+    const xmlOutput = document.getElementById('xmlOutput');
+    const statusBar = document.getElementById('statusBar');
+    const pathCount = document.getElementById('pathCount');
+    const sizeInfo = document.getElementById('sizeInfo');
+    const toast = document.getElementById('toast');
+
+    const sizeDim = document.getElementById('sizeDim');
+    const sizePx = document.getElementById('sizePx');
+    const colorPicker = document.getElementById('colorPicker');
+    const colorValue = document.getElementById('colorValue');
+    const viewport = document.getElementById('viewport');
+
+    let currentXml = '';
+    let toastTimer = null;
+
+    // Toast 提示
+    function showToast(msg, duration = 2000) {
+        toast.textContent = msg;
+        toast.classList.add('show');
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => {
+            toast.classList.remove('show');
+        }, duration);
+    }
+
+    // 同步颜色输入
+    colorPicker.addEventListener('input', () => {
+        const hex = colorPicker.value;
+        if (hex.startsWith('#')) {
+            colorValue.value = hex;
+        }
+    });
+
+    colorValue.addEventListener('input', () => {
+        const val = colorValue.value.trim();
+        if (val.startsWith('#')) {
+            colorPicker.value = val;
+        }
+    });
+
+    // 尺寸同步
+    sizeDim.addEventListener('input', () => {
+        if (sizeDim.value.trim() !== '') {
+            sizePx.value = '';
+        }
+    });
+    sizePx.addEventListener('input', () => {
+        if (sizePx.value.trim() !== '') {
+            sizeDim.value = '';
+        }
+    });
+
+    function getSizeAttr() {
+        const dim = sizeDim.value.trim();
+        if (dim) return dim;
+        const px = sizePx.value.trim();
+        if (px) return px + 'dp';
+        return '@dimen/dp_24';
+    }
+
+    function getColorAttr() {
+        const val = colorValue.value.trim();
+        if (val) return val;
+        return '#6200EE';
+    }
+
+    function getViewport() {
+        const v = viewport.value.trim();
+        return v || '1024';
+    }
+
+    function extractPaths(svgText) {
+        const paths = [];
+        const pathRegex = /<path\s+([^>]*)>/g;
+        let match;
+        while ((match = pathRegex.exec(svgText)) !== null) {
+            const attrs = match[1];
+            const dMatch = attrs.match(/d\s*=\s*["']([^"']*)["']/);
+            const fillMatch = attrs.match(/fill\s*=\s*["']([^"']*)["']/);
+            const strokeMatch = attrs.match(/stroke\s*=\s*["']([^"']*)["']/);
+            const strokeWidthMatch = attrs.match(/stroke-width\s*=\s*["']([^"']*)["']/);
+            const opacityMatch = attrs.match(/opacity\s*=\s*["']([^"']*)["']/);
+            const fillOpacityMatch = attrs.match(/fill-opacity\s*=\s*["']([^"']*)["']/);
+
+            if (dMatch) {
+                const path = {
+                    d: dMatch[1],
+                    fill: fillMatch ? fillMatch[1] : null,
+                    stroke: strokeMatch ? strokeMatch[1] : null,
+                    strokeWidth: strokeWidthMatch ? strokeWidthMatch[1] : null,
+                    opacity: opacityMatch ? opacityMatch[1] : null,
+                    fillOpacity: fillOpacityMatch ? fillOpacityMatch[1] : null,
+                };
+                paths.push(path);
+            }
+        }
+        return paths;
+    }
+
+    function parseViewBox(svgText) {
+        const match = svgText.match(/viewBox\s*=\s*["']([^"']*)["']/);
+        if (match) {
+            const parts = match[1].split(/\s+/);
+            if (parts.length === 4) {
+                return {
+                    width: Math.round(parseFloat(parts[2])),
+                    height: Math.round(parseFloat(parts[3]))
+                };
+            }
+        }
+        const wMatch = svgText.match(/width\s*=\s*["']([^"']*)["']/);
+        const hMatch = svgText.match(/height\s*=\s*["']([^"']*)["']/);
+        if (wMatch && hMatch) {
+            const w = parseInt(wMatch[1]);
+            const h = parseInt(hMatch[1]);
+            if (!isNaN(w) && !isNaN(h)) {
+                return { width: w, height: h };
+            }
+        }
+        return { width: 1024, height: 1024 };
+    }
+
+    function generateVectorDrawable(svgText, color, size, viewportSize) {
+        const paths = extractPaths(svgText);
+        if (paths.length === 0) {
+            return null;
+        }
+
+        const vp = viewportSize || '1024';
+        const sizeAttr = size || '@dimen/dp_24';
+
+        const pathElements = paths.map(p => {
+            let attrs = `\n        android:pathData="${p.d}"`;
+            if (p.fill && p.fill !== 'none') {
+                attrs += `\n        android:fillColor="${p.fill}"`;
+            } else {
+                attrs += `\n        android:fillColor="${color}"`;
+            }
+            if (p.stroke) {
+                attrs += `\n        android:strokeColor="${p.stroke}"`;
+            }
+            if (p.strokeWidth) {
+                attrs += `\n        android:strokeWidth="${p.strokeWidth}"`;
+            }
+            if (p.opacity) {
+                attrs += `\n        android:alpha="${p.opacity}"`;
+            }
+            if (p.fillOpacity) {
+                attrs += `\n        android:fillAlpha="${p.fillOpacity}"`;
+            }
+            return `<path${attrs}\n        />`;
+        }).join('\n');
+
+        return `<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="${sizeAttr}"
+    android:height="${sizeAttr}"
+    android:viewportWidth="${vp}"
+    android:viewportHeight="${vp}">
+${pathElements}
+</vector>`;
+    }
+
+    function convert() {
+        const svgText = svgInput.value.trim();
+        if (!svgText) {
+            showToast('请先粘贴 SVG 代码', 2000);
+            return;
+        }
+
+        const color = getColorAttr();
+        const size = getSizeAttr();
+        const vp = getViewport();
+
+        const result = generateVectorDrawable(svgText, color, size, vp);
+        if (!result) {
+            showToast('未找到有效的 path 元素，请检查 SVG 格式', 2000);
+            return;
+        }
+
+        currentXml = result;
+        xmlOutput.textContent = result;
+        resultContainer.style.display = 'block';
+        emptyHint.style.display = 'none';
+
+        const paths = extractPaths(svgText);
+        pathCount.textContent = `路径数: ${paths.length}`;
+
+        const vb = parseViewBox(svgText);
+        sizeInfo.textContent = `尺寸: ${vb.width}×${vb.height}`;
+
+        previewSvg();
+        showToast('✅ 转换成功！', 1500);
+    }
+
+    function previewSvg() {
+        const svgText = svgInput.value.trim();
+        if (!svgText) return;
+
+        const vbMatch = svgText.match(/viewBox\s*=\s*["']([^"']*)["']/);
+        let viewBox = '0 0 1024 1024';
+        if (vbMatch) {
+            viewBox = vbMatch[1];
+        }
+
+        const paths = extractPaths(svgText);
+        if (paths.length === 0) return;
+
+        const color = getColorAttr();
+        const previewColor = color.startsWith('@') ? '#6200EE' : color;
+
+        let svgContent = `<svg viewBox="${viewBox}" xmlns="http://www.w3.org/2000/svg" style="max-width:100%;height:auto;">`;
+        paths.forEach(p => {
+            let pathStr = `<path d="${p.d}"`;
+            const fill = p.fill && p.fill !== 'none' ? p.fill : previewColor;
+            pathStr += ` fill="${fill}"`;
+            if (p.stroke) pathStr += ` stroke="${p.stroke}"`;
+            if (p.strokeWidth) pathStr += ` stroke-width="${p.strokeWidth}"`;
+            pathStr += '/>';
+            svgContent += pathStr;
+        });
+        svgContent += '</svg>';
+
+        svgPreview.innerHTML = svgContent;
+    }
+
+    // 复制 XML（仅内容，不带 xml 头）
+    function copyResult() {
+        if (!currentXml) {
+            showToast('请先转换生成 XML', 2000);
+            return;
+        }
+        // 去掉 xml 头，只保留 vector 标签内容
+        const content = currentXml.replace(/<\?xml.*\?>\n?/, '');
+        navigator.clipboard.writeText(content).then(() => {
+            showToast('✅ 已复制 Vector 内容（不含 xml 头）', 1500);
+        }).catch(() => {
+            fallbackCopy(content);
+            showToast('✅ 已复制 Vector 内容', 1500);
+        });
+    }
+
+    // 复制完整 XML 文件（包含 xml 头）
+    function copyFullXml() {
+        if (!currentXml) {
+            showToast('请先转换生成 XML', 2000);
+            return;
+        }
+        navigator.clipboard.writeText(currentXml).then(() => {
+            showToast('✅ 已复制完整 XML 文件（含 xml 头）', 1500);
+        }).catch(() => {
+            fallbackCopy(currentXml);
+            showToast('✅ 已复制完整 XML 文件', 1500);
+        });
+    }
+
+    // 备用复制方法
+    function fallbackCopy(text) {
+        const textarea = document.createElement('textarea');
+        textarea.value = text;
+        document.body.appendChild(textarea);
+        textarea.select();
+        document.execCommand('copy');
+        document.body.removeChild(textarea);
+    }
+
+    function downloadResult() {
+        if (!currentXml) {
+            showToast('请先转换生成 XML', 2000);
+            return;
+        }
+        const blob = new Blob([currentXml], { type: 'text/xml;charset=utf-8' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = 'ic_vector.xml';
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+        showToast('✅ 下载成功', 1500);
+    }
+
+    function clearAll() {
+        svgInput.value = '';
+        currentXml = '';
+        resultContainer.style.display = 'none';
+        emptyHint.style.display = 'block';
+        svgPreview.innerHTML = '';
+        xmlOutput.textContent = '';
+        pathCount.textContent = '路径数: 0';
+        sizeInfo.textContent = '尺寸: -';
+        statusBar.className = 'status-bar';
+        statusBar.style.display = 'none';
+        showToast('已清空', 1000);
+    }
+
+    function loadExample() {
+        svgInput.value = defaultExample;
+        convert();
+    }
+
+    // 自动转换
+    let debounceTimer;
+    svgInput.addEventListener('input', () => {
+        clearTimeout(debounceTimer);
+        debounceTimer = setTimeout(() => {
+            if (svgInput.value.trim()) {
+                convert();
+            }
+        }, 600);
+    });
+
+    colorValue.addEventListener('change', convert);
+    colorPicker.addEventListener('change', convert);
+    sizeDim.addEventListener('change', convert);
+    sizePx.addEventListener('change', convert);
+    viewport.addEventListener('change', convert);
+
+    window.onload = function() {
+        svgInput.value = defaultExample;
+        convert();
+    };
+</script>
+
+</body>
+</html>
